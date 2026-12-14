@@ -14,5 +14,6 @@ First release: "Listen".
   synced transcripts (WebVTT, SRT, JSON, word-level JSON); people (host, guests) and support links.
 - One window: files opened from Explorer play in the window that's already open (can be turned off).
 - Glass interface shared with the TekTribe tools: Ember (default) and Jungle themes, custom colours, 4K/DPI aware.
+- Works with screen readers and UI Automation: a row picked that way is the row Play, Add to queue and Subscribe act on.
 - Settings and About screens with GitHub and overseer.ae links, and an update check that only runs when clicked.
 - LGPL libmpv engine (only file, http and https addresses allowed), Qt Multimedia as a fallback.

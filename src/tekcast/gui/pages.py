@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QItemSelectionModel, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath
 from PySide6.QtWidgets import (QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSizePolicy,
                                QSlider, QStackedWidget, QVBoxLayout, QWidget)
@@ -75,9 +75,19 @@ def make_list(on_activate=None, wrap: bool = False) -> QListWidget:
         lw.setWordWrap(True)
         lw.setUniformItemSizes(False)
         lw.setResizeMode(QListWidget.Adjust)
+    lw.itemSelectionChanged.connect(lambda lw=lw: _current_follows_selection(lw))
     if on_activate is not None:
         lw.itemDoubleClicked.connect(lambda it: on_activate(it.data(Qt.UserRole)))
     return lw
+
+
+def _current_follows_selection(lw: QListWidget) -> None:
+    """The Play, Queue and Subscribe buttons act on the list's current row. A mouse click sets both the selection
+    and the current row, but screen readers and UI Automation only select, so a row could look picked while the
+    buttons saw nothing. Keep the two together."""
+    picked = lw.selectedItems()
+    if picked and lw.currentItem() is not picked[0]:
+        lw.selectionModel().setCurrentIndex(lw.indexFromItem(picked[0]), QItemSelectionModel.NoUpdate)
 
 
 def panel(spacing: int = 8, radius: int = 16) -> tuple[GlassPanel, QVBoxLayout]:

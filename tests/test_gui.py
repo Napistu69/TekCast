@@ -299,3 +299,114 @@ def test_switching_theme_keeps_state(qapp, demo):
     win.refresh_pages()
     pump(qapp, 0.3)
     assert win.current.id == ep and len(win.chapters()) == 4 and len(win.cues) == 4
+
+
+# ---- Play / Add to queue / Subscribe act on the row you picked, however you picked it ---------------------------
+def _pick_with_assistive_tech(lw, row):
+    """What a screen reader or UI Automation does to pick a row: its 'Select/Toggle' action. Unlike a mouse click
+    this selects the row without making it the list's 'current' row."""
+    from PySide6.QtGui import QAccessible
+    QAccessible.setActive(True)
+    iface = QAccessible.queryAccessibleInterface(lw)
+    child = iface.child(row)
+    names = child.actionInterface().actionNames()
+    assert names, "the row offers no accessible action"
+    child.actionInterface().doAction(names[0])
+    assert [lw.row(i) for i in lw.selectedItems()] == [row]
+
+
+def _push(widget_button):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    QTest.mouseClick(widget_button, Qt.LeftButton)
+
+
+def _button(holder, label_text):
+    from PySide6.QtWidgets import QAbstractButton
+    return next(b for b in holder.findChildren(QAbstractButton) if getattr(b, "_label", "") == label_text)
+
+
+def _spy(win, name):
+    got = []
+    orig = getattr(win, name)
+    setattr(win, name, lambda *a, **k: (got.append(a[0]), orig(*a, **k))[1])
+    return got
+
+
+def test_play_button_plays_the_row_picked_by_a_screen_reader(qapp, demo):
+    """Regression: the Podcasts 'Play' button read the list's current row, but assistive tech (UI Automation,
+    screen readers) only selects a row. The row showed as picked and Play did nothing."""
+    win = demo
+    win.navigate("library")
+    pump(qapp, 0.2)
+    page = win.pages["library"]
+    played = _spy(win, "play_episode")
+    _pick_with_assistive_tech(page.episodes, 1)
+    want = page.episodes.item(1).data(__import__("PySide6.QtCore", fromlist=["Qt"]).Qt.UserRole)
+    _push(_button(page.actions, "Play"))
+    pump(qapp, 0.2)
+    assert played == [want]
+    assert win.current is not None and win.current.id == want
+
+
+def test_queue_page_play_button_plays_the_row_picked_by_a_screen_reader(qapp, demo):
+    from PySide6.QtCore import Qt
+    win = demo
+    win.navigate("queue")
+    pump(qapp, 0.2)
+    page = win.pages["queue"]
+    assert page.queue.count() >= 1
+    played = _spy(win, "play_episode")
+    _pick_with_assistive_tech(page.queue, 0)
+    want = page.queue.item(0).data(Qt.UserRole)
+    _push(_button(page.queue.parentWidget(), "Play"))
+    pump(qapp, 0.2)
+    assert played == [want]
+
+
+def test_find_page_subscribe_uses_the_row_picked_by_a_screen_reader(qapp):
+    from PySide6.QtCore import Qt
+    from tekcast.core.search import SearchResult
+    win = make_window(qapp, fetch=NoNet())
+    try:
+        win.search_results = [SearchResult("One", "a", "https://example.org/one.xml"),
+                              SearchResult("Two", "b", "https://example.org/two.xml")]
+        win.navigate("find")
+        win.refresh_pages("find")
+        pump(qapp, 0.2)
+        page = win.pages["find"]
+        seen = []
+        win.subscribe_url = lambda url, on_done=None: seen.append(url)
+        _pick_with_assistive_tech(page.results, 1)
+        _push(_button(page.results.parentWidget(), "Subscribe"))
+        assert seen == ["https://example.org/two.xml"]
+    finally:
+        win.close()
+
+
+def test_mouse_pick_then_play_still_works(qapp, demo):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    win = demo
+    win.navigate("library")
+    pump(qapp, 0.2)
+    page = win.pages["library"]
+    played = _spy(win, "play_episode")
+    lw = page.episodes
+    QTest.mouseClick(lw.viewport(), Qt.LeftButton, Qt.NoModifier, lw.visualItemRect(lw.item(2)).center())
+    _push(_button(page.actions, "Play"))
+    pump(qapp, 0.2)
+    assert played == [lw.item(2).data(Qt.UserRole)]
+
+
+def test_play_button_with_no_row_picked_does_nothing_and_says_so(qapp, demo):
+    win = demo
+    win.navigate("library")
+    pump(qapp, 0.2)
+    page = win.pages["library"]
+    page.episodes.clearSelection()
+    page.episodes.setCurrentItem(None)
+    played = _spy(win, "play_episode")
+    _push(_button(page.actions, "Play"))
+    pump(qapp, 0.1)
+    assert played == []
