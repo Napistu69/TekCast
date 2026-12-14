@@ -1,0 +1,5 @@
+# TekCast runtime. Licences: PySide6 LGPL-3.0, feedparser BSD-2-Clause, sgmllib3k BSD.
+PySide6-Essentials==6.12.1
+PySide6-Addons==6.12.1
+feedparser==6.0.12
+sgmllib3k==1.0.0

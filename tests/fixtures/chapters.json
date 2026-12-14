@@ -1,0 +1,14 @@
+{
+  "version": "1.2.0",
+  "author": "The Weaver",
+  "title": "Episode 3: Seeds and signals",
+  "chapters": [
+    {"startTime": 14, "title": "Story", "img": "https://grove.example/ep3/story.png", "url": "https://grove.example/story"},
+    {"startTime": 0, "title": "Intro"},
+    {"startTime": 9.5, "title": "Silent artwork marker", "toc": false},
+    {"startTime": "7", "title": "Seeds"},
+    {"startTime": -3, "title": "Bad: negative time is skipped"},
+    {"title": "Bad: no start time is skipped"},
+    {"startTime": 18.25, "endTime": 20, "title": "Outro"}
+  ]
+}

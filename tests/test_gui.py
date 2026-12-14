@@ -1,0 +1,301 @@
+"""Offscreen GUI: glass window with the 34 px two-colour title, all pages, chapters and transcript following
+playback, speed, sleep timer, queue advance, media keys, OPML in/out, opening files, downloads, settings,
+About, and that the window goes online for nothing by itself."""
+from __future__ import annotations
+
+import os
+import shutil
+
+import pytest
+
+from conftest import DATA, FIX, ROOT, pump
+
+pytest.importorskip("PySide6.QtWidgets")
+
+
+class NoNet:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, url, *a, **kw):
+        self.calls.append(url)
+        from tekcast.core import net
+        raise net.NetError("offline in this test")
+
+
+def make_window(qapp, theme="ember", fetch=None):
+    from tekcast.core.settings import Settings
+    from tekcast.gui import app as gui_app
+    from tekcast.gui.theme import Appearance, ThemeManager, set_manager
+    from tekcast.gui.theme.manager import manager
+    from tekcast.gui.window import CastWindow
+    gui_app.make_app()
+    set_manager(ThemeManager(Appearance(theme=theme), None))
+    manager().apply(qapp)
+    win = CastWindow(Settings.load(), silent=True, interactive=False)
+    win.open_url = lambda *_: None
+    if fetch is not None:
+        win.fetch = fetch
+    win.resize(1600, 900)
+    win.show()
+    pump(qapp, 0.3)
+    return win
+
+
+@pytest.fixture
+def demo(qapp, mpv_lib):
+    from tekcast.gui.demo import populate
+    win = make_window(qapp)
+    populate(win, str(FIX), qapp)
+    yield win
+    win.close()
+
+
+def wait_idle(qapp, win, secs=10):
+    assert pump(qapp, secs, until=lambda: not win.busy)
+
+
+def labels(widget):
+    from PySide6.QtWidgets import QAbstractButton, QLabel
+    found = widget.findChildren(QLabel) + widget.findChildren(QAbstractButton)
+    return " | ".join(l.text() for l in found if l.isVisibleTo(widget))
+
+
+@pytest.mark.parametrize("theme", ["ember", "jungle"])
+def test_title_bar_split_title_and_frameless(qapp, theme):
+    from PySide6.QtCore import Qt
+    from tekcast.gui.theme.manager import manager
+    win = make_window(qapp, theme)
+    try:
+        assert win.titlebar.height() == round(34 * manager().base_px / 13)
+        assert win.titlebar.title.parts() == ("Tek", "Cast")
+        html = win.titlebar.title.text().lower()
+        if theme == "ember":
+            assert "#d9a441" in html and "#e5573b" in html
+        else:
+            assert "#00ff7f" in html and "#ffffff" in html
+        assert win.windowFlags() & Qt.FramelessWindowHint
+        assert win.windowTitle().startswith("TekCast")
+    finally:
+        win.close()
+
+
+def test_opening_the_window_goes_online_for_nothing(qapp):
+    spy = NoNet()
+    from tekcast.core import net
+    orig = net.get
+    net.get = spy
+    try:
+        win = make_window(qapp)
+        for key in ("listen", "library", "queue", "find"):
+            win.navigate(key)
+            pump(qapp, 0.2)
+        win.open_settings("updates")
+        pump(qapp, 0.3)
+        win.close()
+    finally:
+        net.get = orig
+    assert spy.calls == []
+
+
+def test_demo_library_chapters_ticks_and_transcript(qapp, demo):
+    win = demo
+    assert [f.title for f in win.store.feeds()] == ["Grove Radio", "Live and Value Show"]
+    assert win.current is not None and win.current.guid == "grove-ep-3"
+    assert [c.title for c in win.chapters()] == ["Intro", "Seeds", "Story", "Outro"]     # feed JSON beats the file's
+    lp = win.pages["listen"]
+    assert len(lp.seek.chapters) == 4
+    assert win.current_chapter().title == "Seeds"                # parked at 8.2 s
+    assert len(win.cues) == 4 and win.current_file == ""         # VTT picked over JSON and HTML
+    win.seek(4.0)
+    assert pump(qapp, 3, until=lambda: win._cue_idx == 1)
+    win.update_setting(drawer_tab="details")
+    win.refresh_pages("listen")
+    pump(qapp, 0.3)
+    text = labels(win.pages["listen"])
+    for want in ("Seed Keeper", "Ink Hand", "Tip the guest"):
+        assert want in text, want
+    for key in ("library", "queue", "find"):
+        win.navigate(key)
+        pump(qapp, 0.2)
+        assert not win.pages[key].grab().isNull()
+
+
+def test_speed_and_sleep_timer(qapp, demo):
+    win = demo
+    win.set_speed(1.5)
+    assert win.backend.speed == 1.5 and win.settings.speed == 1.5
+    win.set_speed(9)
+    assert win.backend.speed == 3.0
+    win.set_speed(0.1)
+    assert win.backend.speed == 0.5
+    win.set_speed(1.0)
+    # minutes
+    win.backend.play()
+    win.set_sleep("5")
+    assert win.sleep_text().startswith("Sleep 4:") or win.sleep_text().startswith("Sleep 5:")
+    import time
+    win.sleep_deadline = time.monotonic() - 1
+    win._sleep_tick()
+    assert pump(qapp, 2, until=lambda: win.backend.paused) and win.sleep_mode == "off"
+    # end of chapter: Seeds ends at 14 s
+    win.seek(13.2)
+    pump(qapp, 0.5)
+    win.set_sleep("chapter")
+    win.backend.play()
+    assert pump(qapp, 2, until=lambda: not win.backend.paused)
+    assert pump(qapp, 5, until=lambda: win.backend.paused), "did not pause at the chapter end"
+    assert 13.9 < win.position() < 15.5 and win.sleep_mode == "off"
+
+
+def test_end_of_episode_marks_played_and_plays_next_in_queue(qapp, demo):
+    win = demo
+    played = []
+    win.play_episode = lambda eid, start=None: played.append(eid) or True
+    first = win.store.queue_ids()[0]
+    ep = win.current.id
+    win._on_ended("eof")
+    pump(qapp, 0.3)
+    assert win.store.episode(ep).played and played == [first]
+    # sleep "end of episode" stops instead
+    win.set_sleep("episode")
+    played.clear()
+    win._on_ended("eof")
+    pump(qapp, 0.3)
+    assert played == [] and win.sleep_mode == "off"
+
+
+def test_media_keys_follow_chapters(qapp, demo):
+    from tekcast.gui import media_keys
+    win = demo
+    win.seek(8.0)
+    pump(qapp, 0.5, until=lambda: abs(win.position() - 8.0) < 0.3)
+    win.media_key("next")
+    assert pump(qapp, 2, until=lambda: abs(win.position() - 14.0) < 0.3)
+    win.media_key("prev")
+    assert pump(qapp, 2, until=lambda: abs(win.position() - 7.0) < 0.3)
+    was = win.backend.paused
+    win.media_key("play_pause")
+    assert pump(qapp, 2, until=lambda: win.backend.paused != was)
+    assert media_keys.VK == {0xB3: "play_pause", 0xB0: "next", 0xB1: "prev", 0xB2: "stop"}
+
+
+def test_refuses_non_web_enclosures(qapp, tmp_path):
+    from tekcast.core.feeds import parse_feed
+    win = make_window(qapp, fetch=NoNet())
+    try:
+        fid = win.store.add_feed("https://evil.example/feed.xml")
+        xml = (b'<rss version="2.0"><channel><title>Evil</title><item><title>x</title><guid>1</guid>'
+               b'<enclosure url="file:///etc/passwd" type="audio/mpeg"/></item></channel></rss>')
+        win.store.apply_feed(fid, parse_feed(xml))
+        ep = win.store.episodes(fid)[0]
+        assert win.play_episode(ep.id) is False and win.backend is None or not win.has_media
+    finally:
+        win.close()
+
+
+def test_opml_export_then_import_into_a_fresh_library(qapp, demo, tmp_path, monkeypatch):
+    from tekcast.core.opml import parse_opml
+    from tekcast.gui.demo import FixtureFetch
+    path = tmp_path / "subs.opml"
+    assert demo.export_opml(str(path))
+    assert [f.xml_url for f in parse_opml(path.read_bytes())] == ["https://grove.example/feed.xml",
+                                                                  "https://live.example/feed.xml"]
+    demo.close()
+    monkeypatch.setenv("TEKCAST_DATA_DIR", str(tmp_path / "fresh"))
+    win = make_window(qapp, fetch=FixtureFetch(str(FIX)))
+    try:
+        assert win.store.feeds() == []
+        assert win.handle_paths([str(path)])
+        wait_idle(qapp, win)
+        assert sorted(f.title for f in win.store.feeds()) == ["Grove Radio", "Live and Value Show"]
+    finally:
+        win.close()
+
+
+def test_open_audio_file_finds_transcript_beside_it(qapp, mpv_lib, tmp_path):
+    win = make_window(qapp, fetch=NoNet())
+    try:
+        audio = tmp_path / "talk.mp3"
+        shutil.copy(DATA / "sample.mp3", audio)
+        shutil.copy(FIX / "transcript.vtt", tmp_path / "talk.vtt")
+        assert win.handle_paths([str(audio), str(tmp_path / "missing.mp3")])
+        assert pump(qapp, 8, until=lambda: win.backend is not None and win.backend.duration > 0)
+        assert win.current_file == str(audio) and len(win.cues) == 4
+        assert [c.title for c in win.chapters()] == ["Intro", "Story", "Outro"]      # the file's own chapters
+    finally:
+        win.close()
+
+
+def test_download_an_episode_end_to_end(qapp, site):
+    audio = (DATA / "sample.mp3").read_bytes()
+    site.routes["/ep.mp3"] = audio
+    site.routes["/feed.xml"] = (f'<rss version="2.0"><channel><title>Local Show</title><item><title>Ep</title>'
+                                f'<guid>e1</guid><enclosure url="{site.url("/ep.mp3")}" type="audio/mpeg" '
+                                f'length="{len(audio)}"/></item></channel></rss>').encode()
+    win = make_window(qapp)
+    try:
+        win.subscribe_url(site.url("/feed.xml"))
+        wait_idle(qapp, win)
+        ep = win.store.episodes(win.store.feeds()[0].id)[0]
+        win.start_download(ep.id)
+        wait_idle(qapp, win)
+        got = win.store.episode(ep.id)
+        assert got.downloaded and open(got.local_path, "rb").read() == audio
+        assert got.local_path.startswith(win.download_dir()) and got.local_path.endswith("Ep [1].mp3")
+        win.delete_download(ep.id)
+        assert not os.path.exists(got.local_path) and not win.store.episode(ep.id).downloaded
+    finally:
+        win.close()
+
+
+def test_search_and_own_key(qapp):
+    from tekcast.core import net
+    calls = []
+
+    def fake(url, headers=None, **kw):
+        calls.append((url, headers or {}))
+        return net.Response(200, url, {}, (FIX / "keyless_search.json").read_bytes())
+    win = make_window(qapp, fetch=fake)
+    try:
+        win.search("grove")
+        wait_idle(qapp, win)
+        assert len(win.search_results) == 3 and "3 shows" in win.search_note and calls[0][1] == {}
+        win.save_pi_key("onlykey", "")
+        assert not win.settings.has_pi_key
+        win.save_pi_key("k", "s")
+        assert win.settings.has_pi_key and "own" in win.search_mode_text()
+        win.save_pi_key("", "")
+        assert not win.settings.has_pi_key and "Keyless" in win.search_mode_text()
+    finally:
+        win.close()
+
+
+def test_settings_and_about(qapp):
+    win = make_window(qapp, fetch=NoNet())
+    try:
+        for sec in ("playback", "library", "search", "appearance", "updates"):
+            win.open_settings(sec)
+            pump(qapp, 0.2)
+        win.close_overlay() if hasattr(win, "close_overlay") else None
+        win.navigate("about")
+        pump(qapp, 0.3)
+        about = win.pages["about"]
+        assert about.title.parts() == ("Tek", "Cast")
+        info = win.about_info()
+        assert info["engine"] and "shows" in info["computer"]
+        text = labels(about)
+        assert "0.1.0" in text and "GitHub" in text and "overseer.ae" in text
+        assert win.URL_GITHUB == "https://github.com/Napistu69/TekCast" and win.URL_OVERSEER.startswith("https://overseer.ae")
+    finally:
+        win.close()
+
+
+def test_switching_theme_keeps_state(qapp, demo):
+    from tekcast.gui.theme.manager import manager
+    win = demo
+    ep = win.current.id
+    manager().set_theme("jungle") if hasattr(manager(), "set_theme") else None
+    win.refresh_pages()
+    pump(qapp, 0.3)
+    assert win.current.id == ep and len(win.chapters()) == 4 and len(win.cues) == 4

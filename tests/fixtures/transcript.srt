@@ -1,0 +1,11 @@
+1
+00:00:00,500 --> 00:00:03,000
+Welcome to the grove.
+
+2
+00:00:03,000 --> 00:00:06,500
+The Weaver: Thanks for having me.
+
+3
+01:00:07,000 --> 01:00:10,000
+<i>One hour in.</i>

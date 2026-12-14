@@ -1,0 +1,139 @@
+{
+ "resultCount": 5,
+ "results": [
+  {
+   "wrapperType": "track",
+   "kind": "podcast",
+   "collectionId": 1475121886,
+   "trackId": 1475121886,
+   "artistName": "Caleb Jones",
+   "collectionName": "The Alpha Male 2.0 Podcast",
+   "trackName": "The Alpha Male 2.0 Podcast",
+   "collectionCensoredName": "The Alpha Male 2.0 Podcast",
+   "trackCensoredName": "The Alpha Male 2.0 Podcast",
+   "collectionViewUrl": "https://podcasts.apple.com/us/podcast/*/id1475121886?uo=4",
+   "feedUrl": "https://calebjones.libsyn.com/rss",
+   "trackViewUrl": "https://podcasts.apple.com/us/podcast/*/id1475121886?uo=4",
+   "artworkUrl30": "https://static.libsyn.com/p/assets/3/f/b/7/3fb7c35256aa95e9/Alpha-Male-Logo_with_text-2.0_Podcast.jpg",
+   "artworkUrl60": "https://static.libsyn.com/p/assets/3/f/b/7/3fb7c35256aa95e9/Alpha-Male-Logo_with_text-2.0_Podcast.jpg",
+   "artworkUrl100": "https://static.libsyn.com/p/assets/3/f/b/7/3fb7c35256aa95e9/Alpha-Male-Logo_with_text-2.0_Podcast.jpg",
+   "artworkUrl600": "https://static.libsyn.com/p/assets/3/f/b/7/3fb7c35256aa95e9/Alpha-Male-Logo_with_text-2.0_Podcast.jpg",
+   "collectionPrice": 0,
+   "trackPrice": 0,
+   "trackRentalPrice": 0,
+   "collectionHdPrice": 0,
+   "trackHdPrice": 0,
+   "trackHdRentalPrice": 0,
+   "releaseDate": "2026-12-11T09:38:50-0600",
+   "collectionExplicitness": "cleaned",
+   "trackExplicitness": "cleaned",
+   "trackCount": 100,
+   "country": "USA",
+   "currency": "USD",
+   "contentAdvisoryRating": "Clean",
+   "primaryGenreName": "Business",
+   "genreIds": [
+    1321,
+    1304,
+    26
+   ],
+   "genres": [
+    "Business",
+    "Education",
+    "Podcasts"
+   ]
+  },
+  {
+   "wrapperType": "track",
+   "kind": "podcast",
+   "collectionId": 1639138874,
+   "trackId": 1639138874,
+   "artistName": "Allen S. Nelson IV",
+   "collectionName": "The Rural Church Podcast 2.0",
+   "trackName": "The Rural Church Podcast 2.0",
+   "collectionCensoredName": "The Rural Church Podcast 2.0",
+   "trackCensoredName": "The Rural Church Podcast 2.0",
+   "collectionViewUrl": "https://podcasts.apple.com/us/podcast/*/id1639138874?uo=4",
+   "feedUrl": "https://anchor.fm/s/84732358/podcast/rss",
+   "trackViewUrl": "https://podcasts.apple.com/us/podcast/*/id1639138874?uo=4",
+   "artworkUrl30": "https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/22121382/22121382-1750359370253-32767455bb6d6.jpg",
+   "artworkUrl60": "https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/22121382/22121382-1750359370253-32767455bb6d6.jpg",
+   "artworkUrl100": "https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/22121382/22121382-1750359370253-32767455bb6d6.jpg",
+   "artworkUrl600": "https://d3t3ozftmdmh3i.cloudfront.net/staging/podcast_uploaded_nologo/22121382/22121382-1750359370253-32767455bb6d6.jpg",
+   "collectionPrice": 0,
+   "trackPrice": 0,
+   "trackRentalPrice": 0,
+   "collectionHdPrice": 0,
+   "trackHdPrice": 0,
+   "trackHdRentalPrice": 0,
+   "releaseDate": "2026-12-11T09:38:50-0600",
+   "collectionExplicitness": "cleaned",
+   "trackExplicitness": "cleaned",
+   "trackCount": 230,
+   "country": "USA",
+   "currency": "USD",
+   "contentAdvisoryRating": "Clean",
+   "primaryGenreName": "Religion & Spirituality",
+   "genreIds": [
+    1314,
+    26
+   ],
+   "genres": [
+    "Religion & Spirituality",
+    "Podcasts"
+   ]
+  },
+  {
+   "wrapperType": "track",
+   "kind": "podcast",
+   "collectionId": 1600156804,
+   "trackId": 1600156804,
+   "artistName": "Lisa Ann Pinkerton",
+   "collectionName": "Earthlings 2.0 Podcast",
+   "trackName": "Earthlings 2.0 Podcast",
+   "collectionCensoredName": "Earthlings 2.0 Podcast",
+   "trackCensoredName": "Earthlings 2.0 Podcast",
+   "collectionViewUrl": "https://podcasts.apple.com/us/podcast/*/id1600156804?uo=4",
+   "feedUrl": "https://feeds.captivate.fm/earthlings-podcast/",
+   "trackViewUrl": "https://podcasts.apple.com/us/podcast/*/id1600156804?uo=4",
+   "artworkUrl30": "https://artwork.captivate.fm/9634c355-9fe4-4214-93e5-7bb3143ec38a/4WlaceVSNYbn5pHhDYQz2w3E.jpg",
+   "artworkUrl60": "https://artwork.captivate.fm/9634c355-9fe4-4214-93e5-7bb3143ec38a/4WlaceVSNYbn5pHhDYQz2w3E.jpg",
+   "artworkUrl100": "https://artwork.captivate.fm/9634c355-9fe4-4214-93e5-7bb3143ec38a/4WlaceVSNYbn5pHhDYQz2w3E.jpg",
+   "artworkUrl600": "https://artwork.captivate.fm/9634c355-9fe4-4214-93e5-7bb3143ec38a/4WlaceVSNYbn5pHhDYQz2w3E.jpg",
+   "collectionPrice": 0,
+   "trackPrice": 0,
+   "trackRentalPrice": 0,
+   "collectionHdPrice": 0,
+   "trackHdPrice": 0,
+   "trackHdRentalPrice": 0,
+   "releaseDate": "2026-12-11T09:38:50-0600",
+   "collectionExplicitness": "cleaned",
+   "trackExplicitness": "cleaned",
+   "trackCount": 190,
+   "country": "USA",
+   "currency": "USD",
+   "contentAdvisoryRating": "Clean",
+   "primaryGenreName": "Science",
+   "genreIds": [
+    1533,
+    1321,
+    1318,
+    26
+   ],
+   "genres": [
+    "Science",
+    "Business",
+    "Technology",
+    "Podcasts"
+   ]
+  },
+  {
+   "collectionName": "No feed url",
+   "artistName": "x"
+  },
+  {
+   "collectionName": "FTP feed",
+   "feedUrl": "ftp://x/rss"
+  }
+ ]
+}

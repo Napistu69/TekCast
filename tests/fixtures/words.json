@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "segments": [
+    {"speaker": "Host", "startTime": 0.0, "endTime": 0.4, "body": "Hello"},
+    {"speaker": "Host", "startTime": 0.4, "endTime": 0.9, "body": "and"},
+    {"speaker": "Host", "startTime": 0.9, "endTime": 1.5, "body": "welcome."},
+    {"speaker": "Host", "startTime": 1.6, "endTime": 2.0, "body": "Today"},
+    {"speaker": "Host", "startTime": 2.0, "endTime": 2.4, "body": "we"},
+    {"speaker": "Host", "startTime": 2.4, "endTime": 3.0, "body": "plant"},
+    {"speaker": "Guest", "startTime": 3.1, "endTime": 3.5, "body": "Great"},
+    {"speaker": "Guest", "startTime": 3.5, "endTime": 4.0, "body": "idea!"},
+    {"speaker": "Guest", "startTime": 9.0, "endTime": 9.5, "body": "Later"},
+    {"speaker": "Guest", "startTime": 9.5, "endTime": 10.0, "body": "words"}
+  ]
+}

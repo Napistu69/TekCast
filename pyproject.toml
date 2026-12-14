@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tekcast"
+version = "0.1.0"
+description = "TekCast: a free, private podcast player for Windows (Podcasting 2.0 chapters, transcripts, people; libmpv LGPL engine)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "TekTribe / Napištu" }]
+# LGPL-3.0 Qt for Python (unmodified shared libraries), feedparser (BSD-2) and its sgmllib3k helper (BSD).
+# feedparser stays on 6.0.12: 6.0.13+ needs a PSF-licensed sgmllib fork. libmpv is loaded at run time by our own
+# MIT ctypes wrapper (never python-mpv). Web requests use Python's standard library (no httpx/certifi).
+dependencies = ["PySide6-Essentials==6.12.1", "PySide6-Addons==6.12.1", "feedparser==6.0.12", "sgmllib3k==1.0.0"]
+
+[project.urls]
+Homepage = "https://github.com/Napistu69/TekCast"
+Site = "https://overseer.ae"
+
+[project.scripts]
+tekcast-cli = "tekcast.entry:main"
+
+[project.gui-scripts]
+tekcast = "tekcast.entry:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["mpv: needs a libmpv on this machine (skipped when none is found)"]

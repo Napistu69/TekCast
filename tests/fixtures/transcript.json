@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "segments": [
+    {"speaker": "The Weaver", "startTime": 0.5, "endTime": 3.0, "body": "Welcome to the grove."},
+    {"speaker": "Seed Keeper", "startTime": 3.0, "endTime": 6.5, "body": "Thanks for having me. It is good to be here."},
+    {"speaker": "The Weaver", "startTime": 7.0, "endTime": 10.0, "body": "Seeds and signals, part one."}
+  ]
+}

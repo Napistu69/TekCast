@@ -1,0 +1,18 @@
+# Changelog
+
+TekCast uses semantic versions (major.minor.patch).
+
+## 0.1.0 (unreleased)
+First release: "Listen".
+- Follow shows by feed address, Podcast Index search (keyless, or your own key), or OPML import. OPML export.
+- Feeds checked politely: only changed feeds are downloaded again (ETag / Last-Modified).
+- Episode lists per show, played marks, resume where you left off.
+- Queue that plays on by itself. Downloads for offline listening that resume after an interruption.
+- Speed 0.5x to 3x with natural pitch, skip back/forward, sleep timer (minutes, end of chapter, end of episode).
+- Keyboard media keys, also in the background on Windows.
+- Podcasting 2.0: chapters (JSON chapter files and chapters inside the audio) with marks on the seek bar;
+  synced transcripts (WebVTT, SRT, JSON, word-level JSON); people (host, guests) and support links.
+- One window: files opened from Explorer play in the window that's already open (can be turned off).
+- Glass interface shared with the TekTribe tools: Ember (default) and Jungle themes, custom colours, 4K/DPI aware.
+- Settings and About screens with GitHub and overseer.ae links, and an update check that only runs when clicked.
+- LGPL libmpv engine (only file, http and https addresses allowed), Qt Multimedia as a fallback.

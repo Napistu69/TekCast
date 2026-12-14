@@ -1,0 +1,12 @@
+TekCast
+Copyright (c) 2026 TekTribe / Napištu. Licensed under the MIT License (see LICENSE).
+https://github.com/Napistu69/TekCast  ·  https://overseer.ae
+
+TekCast's own code is MIT. It uses these separately licensed parts:
+  * libmpv (LGPL-2.1+ build, -Dgpl=false), with FFmpeg (LGPL build, only file/http/https allowed) and
+    libplacebo (LGPL-2.1+), shipped as separate, replaceable DLLs loaded at run time
+  * Qt 6 / Qt for Python (PySide6, shiboken6), LGPL-3.0, shipped as separate, replaceable DLLs
+  * feedparser (BSD-2-Clause) and sgmllib3k (BSD), Python packages bundled in the program
+The libmpv loader (tekcast/engine/mpv_ctypes.py) and the glass interface kit come from TekVideo (MIT, same author).
+See THIRD_PARTY_NOTICES.md for licences, source links and how to replace the LGPL parts.
+TekCast has no telemetry. It goes online only for your feeds, episodes, searches and the update check you click.

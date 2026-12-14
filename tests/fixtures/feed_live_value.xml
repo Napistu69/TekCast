@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Live and Value Show</title>
+    <link>https://live.example/</link>
+    <description>liveItem and valueTimeSplit fixture (TekCast 0.1 must read it without breaking; it ignores both).</description>
+    <podcast:value type="lightning" method="keysend" suggested="0.00000005000">
+      <podcast:valueRecipient name="Host" type="node" address="02d5c1bf8b940dc9cadca86d1b0a3c37fbe39cee4c7e839e33bef9174531d27f52" split="90"/>
+      <podcast:valueRecipient name="App fee" type="node" address="03ae9f91a0cb8ff43840e3c322c4c61f019d8c1c3cea15a25cfc425ac605e61a4a" split="10" fee="true"/>
+    </podcast:value>
+    <podcast:liveItem status="live" start="2026-12-13T19:00:00-05:00" end="2026-12-13T21:00:00-05:00">
+      <title>Live now</title>
+      <guid>live-1</guid>
+      <enclosure url="https://live.example/stream.mp3" type="audio/mpeg" length="33"/>
+      <podcast:contentLink href="https://live.example/watch">Watch</podcast:contentLink>
+    </podcast:liveItem>
+    <item>
+      <title>Music episode with time splits</title>
+      <guid>vts-1</guid>
+      <enclosure url="https://live.example/ep.mp3" type="audio/mpeg" length="100"/>
+      <podcast:value type="lightning" method="keysend">
+        <podcast:valueRecipient name="Host" type="node" address="02d5c1bf8b940dc9cadca86d1b0a3c37fbe39cee4c7e839e33bef9174531d27f52" split="100"/>
+        <podcast:valueTimeSplit startTime="60" duration="237" remotePercentage="95">
+          <podcast:remoteItem itemGuid="track-1" feedGuid="a94f5cc9-8c58-55fc-91fe-a324087a655b"/>
+        </podcast:valueTimeSplit>
+      </podcast:value>
+    </item>
+  </channel>
+</rss>

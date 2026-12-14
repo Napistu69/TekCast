@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Broken & Co</title>
+<item><title>Still playable</title><guid>b1</guid><enclosure url="https://broken.example/1.mp3" type="audio/mpeg"/>
+<podcast:transcript url="https://broken.example/1.vtt" type="text/vtt"/>
+<description>Unclosed <b>tag and a stray & ampersand</description></item>
+</channel>

@@ -1,0 +1,128 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FFMPEG_TAG: n8.1.4
+  MPV_TAG: v0.42.0
+  PLACEBO_TAG: v7.387.0
+
+jobs:
+  libmpv:
+    name: LGPL libmpv-2.dll (built from source, never downloaded prebuilt)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/libmpv
+          key: libmpv-lgpl-${{ env.MPV_TAG }}-${{ env.FFMPEG_TAG }}-${{ env.PLACEBO_TAG }}-${{ hashFiles('scripts/build_libmpv.sh') }}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make diffutils pkgconf nasm
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-jinja
+            mingw-w64-ucrt-x86_64-libass mingw-w64-ucrt-x86_64-dav1d mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-shaderc mingw-w64-ucrt-x86_64-spirv-cross mingw-w64-ucrt-x86_64-vulkan-headers
+      - name: Build FFmpeg (LGPL, only file/http/https via Windows Schannel) + libplacebo + libmpv (-Dgpl=false)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          bash scripts/build_libmpv.sh vendor/libmpv
+          # Copy the MSYS2 runtime DLLs libmpv needs (all LGPL/permissive: libass ISC, dav1d BSD, freetype FTL, ...).
+          cd vendor/libmpv/bin
+          for i in 1 2 3; do
+            ldd *.dll | awk '/ucrt64/ {print $3}' | sort -u | xargs -r -I{} cp -n {} .
+          done
+          mkdir -p ../../licenses
+          cp -n /ucrt64/share/licenses/*/COPYING* ../../licenses/ 2>/dev/null || true
+      - name: Licence and protocol gate (refuses GPL, nonfree, or any network protocol beyond http/https)
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements.txt
+          python scripts/check_libmpv.py vendor/libmpv/bin/libmpv-2.dll --json libmpv-check.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-lgpl
+          path: |
+            vendor/libmpv/bin
+            vendor/licenses
+            libmpv-check.json
+
+  build:
+    needs: libmpv
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: libmpv-lgpl
+          path: .            # the artifact already holds vendor/libmpv/bin, vendor/licenses, libmpv-check.json
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt -e .
+      - name: Gate again on the exact DLL being shipped
+        run: python scripts/check_libmpv.py vendor/libmpv/bin/libmpv-2.dll
+      - name: Tests (with the real libmpv)
+        timeout-minutes: 15
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUNBUFFERED: "1"
+          TEKCAST_LIBMPV: ${{ github.workspace }}\vendor\libmpv\bin\libmpv-2.dll
+          TEKCAST_LGPL_LIBMPV: ${{ github.workspace }}\vendor\libmpv\bin\libmpv-2.dll
+        run: python -m pytest -v -rA --timeout=120 --timeout-method=thread
+      - name: Version must match the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          v=$(python -c "import tekcast; print(tekcast.APP_VERSION)")
+          test "v$v" = "$GITHUB_REF_NAME"
+      - name: PyInstaller
+        run: pyinstaller packaging/tekcast.spec --noconfirm
+      - name: Self-check of the built app
+        run: dist\TekCast\tekcast-cli.exe --diagnose diagnose.json --plain
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $v = python -c "import tekcast; print(tekcast.APP_VERSION)"
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" packaging\tekcast.iss
+      - name: Portable zip and checksums
+        shell: pwsh
+        run: |
+          $v = python -c "import tekcast; print(tekcast.APP_VERSION)"
+          New-Item -ItemType File dist\TekCast\portable.flag -Force | Out-Null
+          Compress-Archive -Path dist\TekCast -DestinationPath "release\TekCast-$v-win64-portable.zip" -Force
+          Remove-Item dist\TekCast\portable.flag
+          Push-Location release
+          Get-ChildItem *.exe, *.zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content SHA256SUMS.txt -Encoding ascii
+          Pop-Location
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TekCast-windows
+          path: release/*
+      - name: Draft GitHub release (published by hand after review)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            release/*.exe
+            release/*.zip
+            release/SHA256SUMS.txt

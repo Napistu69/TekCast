@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<opml version="1.0">
+  <head><title>Exported from another app</title></head>
+  <body>
+    <outline text="Feeds">
+      <outline text="Grove Radio" title="Grove Radio" type="rss" xmlurl="https://grove.example/feed.xml" htmlUrl="https://grove.example/"/>
+      <outline text="Folder">
+        <outline TEXT="No Title Attribute" type="rss" XMLURL="https://notitle.example/rss"/>
+        <outline text="Duplicate of Grove" type="rss" xmlUrl="https://grove.example/feed.xml/"/>
+      </outline>
+    </outline>
+    <outline text="Not a feed: ftp" type="rss" xmlUrl="ftp://old.example/rss"/>
+    <outline text="Just a link" type="link" url="https://link.example/rss"/>
+    <outline text="Ampersand &amp; Quotes &quot;Show&quot;" type="rss" xmlUrl="https://amp.example/rss?a=1&amp;b=2"/>
+  </body>
+</opml>
