@@ -76,7 +76,7 @@ def test_streams_over_http(qapp, backend, site):
     assert site.requests and site.requests[0]["headers"]["user-agent"].startswith("TekCast/")
 
 
-@pytest.mark.parametrize("addr", ["udp://127.0.0.1:45999", "rtp://127.0.0.1:45998", "rtsp://127.0.0.1:9/x",
+@pytest.mark.parametrize("addr", ["udp://127.0.0.1:45999", "rtp://127.0.0.1:45998", "dtls://127.0.0.1:45997", "rtsp://127.0.0.1:9/x",
                                   "ftp://127.0.0.1:9/x.mp3", "gopher://127.0.0.1:9/x"])
 def test_blocked_network_addresses_are_refused(qapp, backend, addr):
     errors, ended = [], []

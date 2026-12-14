@@ -27,7 +27,9 @@ GPL_CONFIG_FLAGS = ("--enable-gpl", "--enable-nonfree", "--enable-libx264", "--e
                     "--enable-libvidstab", "--enable-libxvid", "--enable-frei0r", "--enable-libfdk-aac")
 # udp: compiled in only because FFmpeg 8's TLS code links against it. TekCast's run-time whitelist (mpv option
 # stream-lavf-o=protocol_whitelist) leaves it out, so nothing can open a udp:// address.
-ALLOWED_PROTOCOLS = {"file", "pipe", "http", "https", "tcp", "tls", "crypto", "data", "cache", "subfile", "udp"}
+# dtls: FFmpeg's configure switches it on by itself whenever Schannel (the Windows TLS) supports it, and it cannot be
+# turned off from the command line. Same story: it is never in the run-time whitelist, so dtls:// cannot be opened.
+ALLOWED_PROTOCOLS = {"file", "pipe", "http", "https", "tcp", "tls", "crypto", "data", "cache", "subfile", "udp", "dtls"}
 NETWORK_PROTOCOLS = {"http", "https", "tcp", "udp", "tls", "rtmp", "rtmps", "rtp", "srt", "rist", "ftp", "sftp",
                      "smb", "libssh", "mmsh", "mmst", "rtsp", "httpproxy", "hls", "zmq", "unix", "gopher", "prompeg",
                      "gophers", "icecast", "ipfs", "ipns", "sctp", "srtp", "amqp", "udplite", "ffrtmphttp", "rtmpt"}

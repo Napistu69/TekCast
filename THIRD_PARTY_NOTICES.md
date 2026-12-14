@@ -26,8 +26,8 @@ same libraries (LGPL-2.1 section 6 / LGPL-3.0 section 4). No GPL, AGPL, SSPL, MP
 Exact build options for libmpv, FFmpeg and libplacebo are in `scripts/build_libmpv.sh`. Every release runs
 `scripts/check_libmpv.py`, which refuses a libmpv whose feature list contains `gpl`, an FFmpeg that is not LGPL,
 or any network protocol beyond file, http, https and their helpers (tcp, tls, crypto, data, cache, subfile, pipe,
-and udp, which FFmpeg 8's TLS code links in). On top of that, TekCast tells FFmpeg at run time to open only file,
-http and https addresses, so udp, rtp, rtsp and the like are refused even though udp is present in the library.
+udp, which FFmpeg 8's TLS code links in, and dtls, which FFmpeg switches on by itself with Windows Schannel). On top of that, TekCast tells FFmpeg at run time to open only file,
+http and https addresses, so udp, dtls, rtp, rtsp and the like are refused even though udp and dtls are present in the library.
 
 Never used: python-mpv (replaced by our own MIT `tekcast/engine/mpv_ctypes.py`), mutagen, PyQt, httpx/certifi
 (MPL-2.0), requests, feedparser 6.0.13+ (needs a PSF-licensed sgmllib fork), rubberband (GPL), libcurl, Lua/JavaScript
