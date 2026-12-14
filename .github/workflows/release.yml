@@ -46,8 +46,8 @@ jobs:
           for i in 1 2 3; do
             ldd *.dll | awk '/ucrt64/ {print $3}' | sort -u | xargs -r -I{} cp -n {} .
           done
-          mkdir -p ../../licenses
-          cp -n /ucrt64/share/licenses/*/COPYING* ../../licenses/ 2>/dev/null || true
+          # Licence texts are NOT copied from MSYS2 (that pulled in stray GPL texts); they come from the
+          # repository folder licenses/, see packaging/tekcast.spec.
       - name: Licence and protocol gate (refuses GPL, nonfree, or any network protocol beyond http/https)
         shell: pwsh
         run: |
@@ -97,6 +97,11 @@ jobs:
         run: pyinstaller packaging/tekcast.spec --noconfirm
       - name: Self-check of the built app
         run: dist\TekCast\tekcast-cli.exe --diagnose diagnose.json --plain
+      - name: Licence texts gate (only texts for what ships, never a GPL text)
+        shell: pwsh
+        run: |
+          python scripts/check_licenses.py dist/TekCast
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Installer (Inno Setup)
         shell: pwsh
         run: |
@@ -113,6 +118,8 @@ jobs:
           Push-Location release
           Get-ChildItem *.exe, *.zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content SHA256SUMS.txt -Encoding ascii
           Pop-Location
+          python scripts/check_licenses.py "release/TekCast-$v-win64-portable.zip"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: TekCast-windows

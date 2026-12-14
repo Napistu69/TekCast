@@ -40,4 +40,4 @@ TekCast. `tekcast-cli --diagnose` shows which file is in use and whether it is a
 
 ## Licence texts
 LGPL-2.1: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt · LGPL-3.0: https://www.gnu.org/licenses/lgpl-3.0.txt
-· BSD-2-Clause: https://opensource.org/license/bsd-2-clause (the release folder carries the full texts in `licenses/`).
+· BSD-2-Clause: https://opensource.org/license/bsd-2-clause (the release carries the full texts in `licenses/`, one per component that ships; `licenses/README.txt` lists them).

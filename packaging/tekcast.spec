@@ -16,9 +16,10 @@ datas = [
     (os.path.join(ROOT, "README.md"), "."),
     (os.path.join(ROOT, "CHANGELOG.md"), "."),
 ]
-lic = os.path.join(ROOT, "vendor", "licenses")
-if os.path.isdir(lic):
-    datas.append((lic, "licenses"))
+# Licence texts come only from the repository folder licenses/ (one text per component that ships).
+# Never from vendor/ or the MSYS2 build environment, which carry unrelated GPL texts.
+lic = os.path.join(ROOT, "licenses")
+datas += [(os.path.join(lic, f), "licenses") for f in sorted(os.listdir(lic)) if f.endswith(".txt")]
 
 # Qt parts TekCast never uses. QtNetwork stays: TekCast uses only its QLocalServer/QLocalSocket (a private pipe
 # between two TekCast windows on the same PC). Web requests go through Python's own urllib, so nothing stdlib is cut.

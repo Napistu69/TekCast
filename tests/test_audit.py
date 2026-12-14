@@ -146,3 +146,50 @@ def test_test_files_are_tracked():
         pytest.skip("not a git checkout")
     for f in ("tests/data/sample.mp3", "tests/fixtures/feed_pc20.xml", "tests/fixtures/keyless_search.json"):
         assert subprocess.run(["git", "check-ignore", "--no-index", "-q", f], cwd=ROOT).returncode == 1, f
+
+
+def test_packaged_licence_texts_are_only_for_what_ships():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_licenses", ROOT / "scripts" / "check_licenses.py")
+    cl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cl)
+    assert cl.check({p.name: p.read_bytes() for p in (ROOT / "licenses").iterdir()}) == []
+    sp = text(ROOT / "packaging" / "tekcast.spec")
+    assert 'os.path.join(ROOT, "licenses")' in sp and "vendor" not in sp.split("lic = ", 1)[1].split("\n", 1)[0]
+    wf = text(ROOT / ".github" / "workflows" / "release.yml")
+    assert "share/licenses" not in wf and wf.count("check_licenses.py") == 2
+
+
+def test_licence_gate_refuses_gpl_texts(tmp_path):
+    import importlib.util
+    import shutil
+    import zipfile
+    spec = importlib.util.spec_from_file_location("check_licenses", ROOT / "scripts" / "check_licenses.py")
+    cl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cl)
+    app = tmp_path / "TekCast" / "_internal" / "licenses"
+    shutil.copytree(ROOT / "licenses", app)
+    run = lambda t: subprocess.run([sys.executable, str(ROOT / "scripts" / "check_licenses.py"), str(t)],
+                                   capture_output=True, text=True, timeout=60)
+    assert run(tmp_path / "TekCast").returncode == 0
+    gpl = "                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n"
+    for name in ("COPYING.GPLv3", "COPYING", "COPYING3", "gpl-3.0.txt"):
+        (app / name).write_text(gpl, encoding="utf-8")
+        out = run(tmp_path / "TekCast")
+        assert out.returncode != 0 and "GPL licence text by name" in out.stdout, name
+        (app / name).unlink()
+    (app / "notes.txt").write_text(gpl, encoding="utf-8")          # GPL text hidden under another name
+    out = run(tmp_path / "TekCast")
+    assert out.returncode != 0 and "GPL licence text by content" in out.stdout
+    (app / "notes.txt").unlink()
+    (app / "LGPL-2.1.txt").unlink()
+    assert "missing licence text: LGPL-2.1.txt" in run(tmp_path / "TekCast").stdout
+    # and inside a portable zip
+    shutil.copy(ROOT / "licenses" / "LGPL-2.1.txt", app / "LGPL-2.1.txt")
+    (app / "COPYING.GPLv2").write_text(gpl.replace("Version 3, 29 June 2007", "Version 2, June 1991"), encoding="utf-8")
+    z = tmp_path / "portable.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        for p in app.iterdir():
+            zf.write(p, "TekCast/_internal/licenses/" + p.name)
+    out = run(z)
+    assert out.returncode != 0 and "COPYING.GPLv2" in out.stdout
