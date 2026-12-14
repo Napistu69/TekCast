@@ -6,7 +6,7 @@ import time
 
 from PySide6.QtCore import QItemSelectionModel, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath
-from PySide6.QtWidgets import (QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSizePolicy,
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSizePolicy,
                                QSlider, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..core.chapters import chapter_index_at
@@ -66,19 +66,69 @@ def list_style() -> str:
             f"QListWidget::item:selected {{ background: {th.select_bg}; color: {th.text}; }}")
 
 
-def make_list(on_activate=None, wrap: bool = False) -> QListWidget:
-    lw = QListWidget()
+def make_list(on_activate=None, wrap: bool = False, on_pick=None) -> QListWidget:
+    lw = PickList()
     lw.setStyleSheet(list_style())
     lw.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-    lw.setFocusPolicy(Qt.NoFocus)
+    # Tab and Shift+Tab reach every list; arrow keys then move the picked row. A mouse click never gives it
+    # keyboard focus, so clicking behaves exactly as before.
+    lw.setFocusPolicy(Qt.TabFocus)
+    lw.on_pick = on_pick
     if wrap:
         lw.setWordWrap(True)
         lw.setUniformItemSizes(False)
         lw.setResizeMode(QListWidget.Adjust)
     lw.itemSelectionChanged.connect(lambda lw=lw: _current_follows_selection(lw))
+    lw.itemSelectionChanged.connect(lambda lw=lw: _picked_by_user(lw))
+    if on_pick is not None:
+        lw.itemClicked.connect(lambda it, lw=lw: _pick(lw, it))
+        lw.itemActivated.connect(lambda it, lw=lw: _pick(lw, it))
     if on_activate is not None:
         lw.itemDoubleClicked.connect(lambda it: on_activate(it.data(Qt.UserRole)))
     return lw
+
+
+class PickList(QListWidget):
+    """A list that remembers when the app itself changes the selection (redraws, the chapter and transcript
+    marks that follow playback), so only a pick made by the person counts as a pick."""
+
+    def __init__(self):
+        super().__init__()
+        self.on_pick = None
+        self.quiet = 0
+        self.last_picked = None
+
+    def updating(self):
+        return _Quiet(self)
+
+
+class _Quiet:
+    def __init__(self, lw):
+        self.lw = lw
+
+    def __enter__(self):
+        self.lw.quiet += 1
+
+    def __exit__(self, *exc):
+        self.lw.quiet -= 1
+        return False
+
+
+def _pick(lw, it) -> None:
+    if lw.on_pick is None or it is None:
+        return
+    lw.last_picked = it.data(Qt.UserRole)
+    lw.on_pick(it.data(Qt.UserRole))
+
+
+def _picked_by_user(lw) -> None:
+    """Screen readers and UI Automation pick a row by selecting it, without a click. Open it, unless the app
+    changed the selection itself or a mouse button is down (the click that follows does the opening)."""
+    if lw.on_pick is None or lw.quiet or QApplication.mouseButtons() != Qt.NoButton:
+        return
+    picked = lw.selectedItems()
+    if picked and picked[0].data(Qt.UserRole) != lw.last_picked:
+        _pick(lw, picked[0])
 
 
 def _current_follows_selection(lw: QListWidget) -> None:
@@ -310,8 +360,7 @@ class ListenPage(QWidget):
         chw = QWidget()
         chv = QVBoxLayout(chw)
         chv.setContentsMargins(0, 0, 0, 0)
-        self.ch_list = make_list(win.go_chapter)
-        self.ch_list.itemClicked.connect(lambda it: win.go_chapter(it.data(Qt.UserRole)))
+        self.ch_list = make_list(win.go_chapter, on_pick=win.go_chapter)
         chv.addWidget(self.ch_list, 1)
         self.ch_note = label("", "faint", wrap=True)
         chv.addWidget(self.ch_note)
@@ -328,8 +377,7 @@ class ListenPage(QWidget):
         self.follow.toggled.connect(win.set_follow_transcript)
         frow.addWidget(self.follow)
         tv.addLayout(frow)
-        self.tr_list = make_list(wrap=True)
-        self.tr_list.itemClicked.connect(self._cue_clicked)
+        self.tr_list = make_list(wrap=True, on_pick=self._cue_picked)
         tv.addWidget(self.tr_list, 1)
         self.tr_note = label("", "faint", wrap=True)
         tv.addWidget(self.tr_note)
@@ -357,8 +405,7 @@ class ListenPage(QWidget):
         if key == "transcript":
             self.refresh_cue(force=True)
 
-    def _cue_clicked(self, item):
-        cue = item.data(Qt.UserRole)
+    def _cue_picked(self, cue):
         if cue is not None and cue.start >= 0:
             self.win.seek(cue.start)
 
@@ -426,50 +473,54 @@ class ListenPage(QWidget):
         self.vol.blockSignals(False)
 
     def refresh_chapters(self):
-        w = self.win
-        chs = w.chapters()
-        self.seek.set_chapters(chs)
-        self.ch_list.clear()
-        cur = chapter_index_at(chs, w.position())
-        for i, c in enumerate(chs):
-            it = QListWidgetItem(f"{fmt_time(c.time)}   {c.label()}")
-            it.setData(Qt.UserRole, i)
-            self.ch_list.addItem(it)
-            if i == cur:
-                it.setSelected(True)
-        src = "From the podcast's chapters file." if w.feed_chapters else ("From the audio file." if chs else "")
-        self.ch_note.setText(w.chapters_note or (src if chs else "This episode has no chapters."))
-        self.refresh_chapter()
+        with self.ch_list.updating():
+            w = self.win
+            chs = w.chapters()
+            self.seek.set_chapters(chs)
+            self.ch_list.clear()
+            cur = chapter_index_at(chs, w.position())
+            for i, c in enumerate(chs):
+                it = QListWidgetItem(f"{fmt_time(c.time)}   {c.label()}")
+                it.setData(Qt.UserRole, i)
+                self.ch_list.addItem(it)
+                if i == cur:
+                    it.setSelected(True)
+            src = "From the podcast's chapters file." if w.feed_chapters else ("From the audio file." if chs else "")
+            self.ch_note.setText(w.chapters_note or (src if chs else "This episode has no chapters."))
+            self.refresh_chapter()
 
     def refresh_chapter(self):
-        w = self.win
-        c = w.current_chapter()
-        self.chapter_lbl.setText(f"▸ {c.label()}" if c is not None else "")
-        cur = chapter_index_at(w.chapters(), w.position())
-        if 0 <= cur < self.ch_list.count():
-            self.ch_list.setCurrentRow(cur)
+        with self.ch_list.updating():
+            w = self.win
+            c = w.current_chapter()
+            self.chapter_lbl.setText(f"▸ {c.label()}" if c is not None else "")
+            cur = chapter_index_at(w.chapters(), w.position())
+            if 0 <= cur < self.ch_list.count():
+                self.ch_list.setCurrentRow(cur)
 
     def refresh_transcript(self):
-        w = self.win
-        self.tr_list.clear()
-        for c in w.cues:
-            who = f"{c.speaker}: " if c.speaker else ""
-            stamp = f"{fmt_time(c.start)}  " if c.start >= 0 else ""
-            it = QListWidgetItem(f"{stamp}{who}{c.text}")
-            it.setData(Qt.UserRole, c)
-            self.tr_list.addItem(it)
-        self._cue_rows = len(w.cues)
-        self.tr_note.setText(w.transcript_note)
-        self.tr_note.setVisible(bool(w.transcript_note))
-        self.refresh_cue(force=True)
+        with self.tr_list.updating():
+            w = self.win
+            self.tr_list.clear()
+            for c in w.cues:
+                who = f"{c.speaker}: " if c.speaker else ""
+                stamp = f"{fmt_time(c.start)}  " if c.start >= 0 else ""
+                it = QListWidgetItem(f"{stamp}{who}{c.text}")
+                it.setData(Qt.UserRole, c)
+                self.tr_list.addItem(it)
+            self._cue_rows = len(w.cues)
+            self.tr_note.setText(w.transcript_note)
+            self.tr_note.setVisible(bool(w.transcript_note))
+            self.refresh_cue(force=True)
 
     def refresh_cue(self, force: bool = False):
-        w = self.win
-        i = w._cue_idx
-        if 0 <= i < self.tr_list.count():
-            self.tr_list.setCurrentRow(i)
-            if w.follow_transcript and (force or self.stack.currentIndex() == 1):
-                self.tr_list.scrollToItem(self.tr_list.item(i), QListWidget.PositionAtCenter)
+        with self.tr_list.updating():
+            w = self.win
+            i = w._cue_idx
+            if 0 <= i < self.tr_list.count():
+                self.tr_list.setCurrentRow(i)
+                if w.follow_transcript and (force or self.stack.currentIndex() == 1):
+                    self.tr_list.scrollToItem(self.tr_list.item(i), QListWidget.PositionAtCenter)
 
     def refresh_details(self):
         w = self.win
@@ -534,8 +585,7 @@ class LibraryPage(_PageWithBar):
         left, lv = panel(8)
         left.setFixedWidth(px(320))
         lv.addWidget(label("Your shows", "h2"))
-        self.feeds = make_list()
-        self.feeds.itemClicked.connect(lambda it: win.select_feed(it.data(Qt.UserRole)))
+        self.feeds = make_list(on_pick=win.select_feed)
         lv.addWidget(self.feeds, 1)
         self.empty = label("No shows yet. Add some in Find & add: search, paste a feed address, or import an "
                            "OPML file from another app.", "faint", wrap=True)
@@ -617,6 +667,10 @@ class LibraryPage(_PageWithBar):
             self.win.remove_feed(self.win.selected_feed)
 
     def refresh(self):
+        with self.feeds.updating():
+            self._refresh()
+
+    def _refresh(self):
         w = self.win
         feeds = w.store.feeds()
         self.feeds.clear()

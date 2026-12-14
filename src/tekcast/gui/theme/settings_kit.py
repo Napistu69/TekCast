@@ -580,6 +580,7 @@ class SettingsPanel(QWidget):
         # -- background / frame
         card, v = self._card("Window")
         bg = ToggleSwitch(ap.background)
+        bg.setAccessibleName("Background picture")
         bg.toggled.connect(lambda on: self._apply(background=on))
         dim = QSlider(Qt.Horizontal)
         dim.setRange(0, 100)
@@ -594,6 +595,7 @@ class SettingsPanel(QWidget):
                 SettingRow("Window frame", "Windows = the ordinary title bar, if the slim one ever misbehaves.", fr)]
         if mica.supported():
             mc = ToggleSwitch(ap.mica)
+            mc.setAccessibleName("Windows 11 Mica")
             mc.toggled.connect(lambda on: self._apply(mica=on))
             rows.append(SettingRow("Windows 11 Mica", "Let Windows' own frosted material show through. Off = painted glass.", mc))
         rows[-1].last = True

@@ -104,7 +104,15 @@ class IconButton(QPushButton):
     def __init__(self, icon_name: str, parent=None):
         super().__init__("", parent)
         self._icon = icon_name
+        self._tip_name = ""
         self.setFocusPolicy(Qt.TabFocus)
+
+    def setToolTip(self, tip: str) -> None:
+        """An icon-only button has no text, so its tooltip is also the name screen readers announce."""
+        super().setToolTip(tip)
+        if not self.accessibleName() or self.accessibleName() == self._tip_name:
+            self.setAccessibleName(tip)
+        self._tip_name = tip
 
     def set_icon_name(self, name: str) -> None:
         self._icon = name
@@ -124,11 +132,13 @@ class IconTextButton(QPushButton):
     def __init__(self, icon_name: str, text: str, parent=None):
         super().__init__("", parent)
         self._icon, self._label = icon_name, text
+        self.setAccessibleName(text)          # the label is painted, not stored as text: tell screen readers
         self.setFocusPolicy(Qt.TabFocus)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)   # Preferred (not Minimum) so it may shrink
 
     def setLabel(self, text: str):
         self._label = text
+        self.setAccessibleName(text)
         self.updateGeometry()
         self.update()
 
@@ -768,6 +778,7 @@ class CaptionButton(QAbstractButton):
     def __init__(self, glyph: str, close: bool = False, parent=None):
         super().__init__(parent)
         self.glyph, self.is_close = glyph, close
+        self.setAccessibleName({"min": "Minimise", "max": "Maximise", "close": "Close"}.get(glyph, glyph))
         self.setAttribute(Qt.WA_Hover, True)
         self.setFocusPolicy(Qt.NoFocus)
         self.setCursor(Qt.ArrowCursor)
@@ -861,6 +872,7 @@ class TitleBar(QWidget):
 
     def sync_state(self):
         self.btn_max.glyph = "restore" if self.window().isMaximized() else "max"
+        self.btn_max.setAccessibleName("Restore" if self.btn_max.glyph == "restore" else "Maximise")
         self.btn_max.update()
 
     def mousePressEvent(self, e):

@@ -410,3 +410,126 @@ def test_play_button_with_no_row_picked_does_nothing_and_says_so(qapp, demo):
     _push(_button(page.actions, "Play"))
     pump(qapp, 0.1)
     assert played == []
+
+
+# ---- screen readers: every button has a name, and click-only lists open on accessibility/keyboard picks -----------
+def _acc_name(w):
+    from PySide6.QtGui import QAccessible
+    ai = QAccessible.queryAccessibleInterface(w)
+    return ai.text(QAccessible.Name) if ai is not None else ""
+
+
+def _unnamed_buttons():
+    from PySide6.QtWidgets import QAbstractButton, QApplication
+    bad = []
+    for top in QApplication.topLevelWidgets():
+        widgets = [top] if isinstance(top, QAbstractButton) else []
+        widgets += top.findChildren(QAbstractButton)
+        for b in widgets:
+            if b.isVisible() and not _acc_name(b).strip():
+                bad.append(f"{type(b).__name__}(text={b.text()!r}, label={getattr(b, '_label', '')!r}, "
+                           f"tip={b.toolTip()!r})")
+    return bad
+
+
+def test_every_visible_button_has_an_accessible_name(qapp, demo):
+    """Sweep: screen readers and UI Automation read a button's accessible name. Icon/pill buttons painted their
+    label themselves, so they were announced as blank buttons."""
+    
+    win = demo
+    seen = {}
+    for page in ("listen", "library", "queue", "find", "about"):
+        win.navigate(page)
+        pump(qapp, 0.2)
+        seen[page] = _unnamed_buttons()
+    for sec in ("playback", "library", "search", "appearance", "updates"):
+        win.open_settings(sec)
+        pump(qapp, 0.3)
+        seen["settings " + sec] = _unnamed_buttons()
+    pass
+    pump(qapp, 0.2)
+    if hasattr(win, "show_message"):
+        try:
+            win.show_message("Hello", "World")
+            pump(qapp, 0.3)
+            seen["message"] = _unnamed_buttons()
+        except Exception:  # noqa: BLE001
+            pass
+    bad = {k: v for k, v in seen.items() if v}
+    assert not bad, bad
+
+
+def _feeds(win, qapp):
+    win.navigate("library")
+    pump(qapp, 0.2)
+    return win.pages["library"]
+
+
+def _row_of_other_show(page, win):
+    lw = page.feeds
+    for i in range(lw.count()):
+        if lw.item(i).data(__import__("PySide6.QtCore", fromlist=["Qt"]).Qt.UserRole) != win.selected_feed:
+            return i
+    raise AssertionError("need a second show")
+
+
+def test_show_picked_by_a_screen_reader_opens(qapp, demo):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QAccessible
+    win = demo
+    page = _feeds(win, qapp)
+    row = _row_of_other_show(page, win)
+    want = page.feeds.item(row).data(Qt.UserRole)
+    QAccessible.setActive(True)
+    child = QAccessible.queryAccessibleInterface(page.feeds).child(row)
+    child.actionInterface().doAction(child.actionInterface().actionNames()[0])
+    pump(qapp, 0.3)
+    assert win.selected_feed == want
+    assert win.pages["library"].feeds.item(row).isSelected()
+
+
+def test_show_picked_with_the_keyboard_opens_on_enter(qapp, demo):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    win = demo
+    page = _feeds(win, qapp)
+    lw = page.feeds
+    row = _row_of_other_show(page, win)
+    want = lw.item(row).data(Qt.UserRole)
+    lw.setFocus(Qt.TabFocusReason)
+    pump(qapp, 0.1)
+    assert lw.hasFocus(), "the show list can't be reached with the keyboard"
+    lw.setCurrentRow(row)
+    QTest.keyClick(lw, Qt.Key_Return)
+    pump(qapp, 0.3)
+    assert win.selected_feed == want
+
+
+def test_mouse_click_on_a_show_still_opens_it_once(qapp, demo):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    win = demo
+    page = _feeds(win, qapp)
+    lw = page.feeds
+    row = _row_of_other_show(page, win)
+    want = lw.item(row).data(Qt.UserRole)
+    calls = []
+    orig = lw.on_pick                      # the list holds the callback it was built with
+    lw.on_pick = lambda fid: (calls.append(fid), orig(fid))[1]
+    QTest.mouseClick(lw.viewport(), Qt.LeftButton, Qt.NoModifier, lw.visualItemRect(lw.item(row)).center())
+    pump(qapp, 0.3)
+    assert win.selected_feed == want and calls == [want]
+
+
+def test_playback_moving_the_chapter_and_transcript_marks_does_not_seek(qapp, demo):
+    """The chapter and transcript lists follow playback by selecting the current row. That must never count as
+    the user picking a row, or playback would jump back on its own."""
+    win = demo
+    seeks = []
+    orig = win.seek
+    win.seek = lambda *a, **k: (seeks.append(a), orig(*a, **k))[1]
+    win.navigate("listen")
+    for _ in range(6):
+        pump(qapp, 0.5)
+        win.refresh_pages("listen")
+    assert seeks == []
