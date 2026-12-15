@@ -2,7 +2,7 @@
 
 TekCast uses semantic versions (major.minor.patch).
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-14)
 First release: "Listen".
 - Follow shows by feed address, Podcast Index search (keyless, or your own key), or OPML import. OPML export.
 - Feeds checked politely: only changed feeds are downloaded again (ETag / Last-Modified).
