@@ -22,10 +22,10 @@ and use the newer podcast extras: **chapters**, **live transcripts** that follow
   colours, sharp on 4K screens at any Windows scaling.
 
 ## Install (Windows 10/11)
-- **Installer:** run `TekCast-0.1.0-win64-setup.exe`. No admin rights needed. Tick "Open with" if you want TekCast
+- **Installer:** run `TekCast-0.1.1-win64-setup.exe`. No admin rights needed. Tick "Open with" if you want TekCast
   in the right-click *Open with* menu for audio files and `.opml` lists. Newer installers update in place and keep
   your shortcuts, settings and library.
-- **Portable:** unzip `TekCast-0.1.0-win64-portable.zip` anywhere (a USB stick works). It carries a
+- **Portable:** unzip `TekCast-0.1.1-win64-portable.zip` anywhere (a USB stick works). It carries a
   `portable.flag` file, so everything stays in its own `data` folder.
 
 Check a download against `SHA256SUMS.txt` from the same release if you like.
@@ -65,7 +65,7 @@ You can also drop an audio file or an OPML file on the window. An audio file wit
 TekCast goes online only for what you ask: your shows' feeds, the episodes, chapters, transcripts and artwork
 they point to, searches you type, and the update check when you click it. Nothing at start-up unless you turn
 that on. No telemetry, no analytics, no account. Search sends only the words you typed. TekCast names itself
-honestly to servers (`TekCast/0.1.0`). It plays only http and https addresses and your own files. Every other
+honestly to servers (`TekCast/0.1.1`). It plays only http and https addresses and your own files. Every other
 kind of network address is refused.
 
 ## Self-check
@@ -86,7 +86,7 @@ PyInstaller, the Inno Setup installer, the portable zip and `SHA256SUMS.txt`.
 libmpv, FFmpeg, libplacebo and Qt are LGPL libraries kept as separate files next to TekCast.exe, so you can swap
 them for your own builds. See THIRD_PARTY_NOTICES.md.
 
-## Known limits (0.1.0)
+## Known limits (0.1.1)
 - Live shows (podcast:liveItem), "value for value" payments and show recommendations (podroll) come later.
 - The Qt Multimedia fallback can't read chapters built into audio files (chapters from the feed still work).
 

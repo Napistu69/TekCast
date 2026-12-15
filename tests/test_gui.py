@@ -285,7 +285,7 @@ def test_settings_and_about(qapp):
         info = win.about_info()
         assert info["engine"] and "shows" in info["computer"]
         text = labels(about)
-        assert "0.1.0" in text and "GitHub" in text and "overseer.ae" in text
+        assert "0.1.1" in text and "GitHub" in text and "overseer.ae" in text
         assert win.URL_GITHUB == "https://github.com/Napistu69/TekCast" and win.URL_OVERSEER.startswith("https://overseer.ae")
     finally:
         win.close()

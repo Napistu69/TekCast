@@ -2,6 +2,9 @@
 
 TekCast uses semantic versions (major.minor.patch).
 
+## 0.1.1 (2026-12-15)
+- Jungle theme accent changed to #55FF00 (was #005500); other Jungle colours unchanged.
+
 ## 0.1.0 (2026-12-14)
 First release: "Listen".
 - Follow shows by feed address, Podcast Index search (keyless, or your own key), or OPML import. OPML export.
