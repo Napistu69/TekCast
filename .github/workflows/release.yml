@@ -124,12 +124,16 @@ jobs:
         with:
           name: TekCast-windows
           path: release/*
-      - name: Draft GitHub release (published by hand after review)
+      - name: Draft GitHub release (published by hand after review; skipped if the release already exists)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          files: |
-            release/*.exe
-            release/*.zip
-            release/SHA256SUMS.txt
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            # Releases are published by hand after the PC check. Never overwrite one or its files, and never fail because of it.
+            Write-Host "::notice::Release $env:GITHUB_REF_NAME already exists, so nothing was uploaded. The files stay on this run's artifact page."
+            exit 0
+          }
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --draft --verify-tag --title "TekCast $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes "Draft. Release notes are written by hand before publishing." (Get-Item release/*.exe, release/*.zip, release/SHA256SUMS.txt)
