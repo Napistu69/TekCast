@@ -21,9 +21,9 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/libmpv
           key: libmpv-lgpl-${{ env.MPV_TAG }}-${{ env.FFMPEG_TAG }}-${{ env.PLACEBO_TAG }}-${{ hashFiles('scripts/build_libmpv.sh') }}
@@ -53,7 +53,7 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python scripts/check_libmpv.py vendor/libmpv/bin/libmpv-2.dll --json libmpv-check.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: libmpv-lgpl
           path: |
@@ -65,11 +65,11 @@ jobs:
     needs: libmpv
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: libmpv-lgpl
           path: .            # the artifact already holds vendor/libmpv/bin, vendor/licenses, libmpv-check.json
@@ -120,7 +120,7 @@ jobs:
           Pop-Location
           python scripts/check_licenses.py "release/TekCast-$v-win64-portable.zip"
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: TekCast-windows
           path: release/*
