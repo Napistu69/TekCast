@@ -10,7 +10,7 @@ for things you ask for: your feeds, your episodes, a search you type, and the up
 """
 
 APP_NAME = "TekCast"
-APP_VERSION = "0.1.1"          # single source of truth: exe resource, installer, spec and CI read this
+APP_VERSION = "0.1.2"          # single source of truth: exe resource, installer, spec and CI read this
 APP_USER_MODEL_ID = "TekTribe.TekCast"
 APP_COPYRIGHT = "Copyright (c) 2026 TekTribe / Napištu"
 APP_LICENSE = "MIT"

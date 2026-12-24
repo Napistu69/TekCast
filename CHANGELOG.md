@@ -2,6 +2,10 @@
 
 TekCast uses semantic versions (major.minor.patch).
 
+## 0.1.2 (2026-12-24)
+- Settings → Appearance: clicking a built-in theme preset (Ember, Jungle, etc.) now clears any saved custom colour overrides so the chosen theme applies right away.
+- CI: upgraded GitHub Actions workflow steps off deprecated Node.js 20 majors.
+
 ## 0.1.1 (2026-12-15)
 - Jungle theme accent changed to #55FF00 (was #005500); other Jungle colours unchanged.
 

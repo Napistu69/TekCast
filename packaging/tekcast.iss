@@ -1,8 +1,8 @@
 ; Inno Setup script for TekCast. Per-user install: no admin rights, everything under HKCU, clean uninstall,
 ; newer versions install over older ones in place (same AppId), so Start-menu and desktop shortcuts keep working.
-;   iscc /DAppVersion=0.1.1 packaging\tekcast.iss
+;   iscc /DAppVersion=0.1.2 packaging\tekcast.iss
 #ifndef AppVersion
-  #define AppVersion "0.1.1"
+  #define AppVersion "0.1.2"
 #endif
 #define AppName "TekCast"
 #define AppExe "TekCast.exe"

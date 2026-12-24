@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tekcast"
-version = "0.1.1"
+version = "0.1.2"
 description = "TekCast: a free, private podcast player for Windows (Podcasting 2.0 chapters, transcripts, people; libmpv LGPL engine)"
 readme = "README.md"
 license = "MIT"
